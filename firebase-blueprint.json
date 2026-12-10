@@ -1,0 +1,391 @@
+{
+  "entities": {
+    "PosterProfile": {
+      "title": "PosterProfile",
+      "description": "Cloud profile for a Task Me user who posts tasks and manages escrow payments.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the poster.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name for the poster.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "neighborhood": {
+          "type": "string",
+          "description": "Home metro or neighborhood label.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short biography and preferences.",
+          "maxLength": 500
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Profile avatar URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "neighborhood", "bio", "photoUrl", "createdAt", "updatedAt"]
+    },
+    "TaskerProfile": {
+      "title": "TaskerProfile",
+      "description": "Public-facing cloud profile for a Task Me worker with skills, rate, and verification flags.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the tasker.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name for the tasker.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "headline": {
+          "type": "string",
+          "description": "Short specialty headline.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "neighborhood": {
+          "type": "string",
+          "description": "Primary service neighborhood.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "bio": {
+          "type": "string",
+          "description": "Tasker work history and bio.",
+          "maxLength": 600
+        },
+        "skills": {
+          "type": "array",
+          "description": "Up to 10 service skill tags."
+        },
+        "hourlyRate": {
+          "type": "number",
+          "description": "Typical hourly or base rate in USD."
+        },
+        "idVerified": {
+          "type": "boolean",
+          "description": "Self-attested identity verification status."
+        },
+        "insured": {
+          "type": "boolean",
+          "description": "Self-attested liability insurance toggle."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Average review rating."
+        },
+        "completedTasks": {
+          "type": "number",
+          "description": "Completed task counter."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Profile avatar URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "headline",
+        "neighborhood",
+        "bio",
+        "skills",
+        "hourlyRate",
+        "idVerified",
+        "insured",
+        "rating",
+        "completedTasks",
+        "photoUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Marketplace task posted by a Poster with coordinates and Escrow lifecycle state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "posterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "posterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "desc": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1200
+        },
+        "when": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "budget": {
+          "type": "number"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "offsetLat": {
+          "type": "number"
+        },
+        "offsetLng": {
+          "type": "number"
+        },
+        "escrowStatus": {
+          "type": "string",
+          "enum": ["pending", "held", "released"]
+        },
+        "escrowAmount": {
+          "type": "number"
+        },
+        "assignedTaskerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "assignedTaskerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "offersCount": {
+          "type": "number"
+        },
+        "messagesCount": {
+          "type": "number"
+        },
+        "completedAtLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "posterUid",
+        "posterName",
+        "title",
+        "category",
+        "location",
+        "desc",
+        "when",
+        "budget",
+        "lat",
+        "lng",
+        "offsetLat",
+        "offsetLng",
+        "escrowStatus",
+        "escrowAmount",
+        "assignedTaskerUid",
+        "assignedTaskerName",
+        "offersCount",
+        "messagesCount",
+        "completedAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskOffer": {
+      "title": "TaskOffer",
+      "description": "Bid submitted by a registered Tasker on an open task.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "taskerRating": {
+          "type": "number"
+        },
+        "completedTasks": {
+          "type": "number"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "taskId",
+        "taskerUid",
+        "taskerName",
+        "taskerRating",
+        "completedTasks",
+        "amount",
+        "message",
+        "createdAt"
+      ]
+    },
+    "TaskMessage": {
+      "title": "TaskMessage",
+      "description": "Negotiation chat message between Poster and Tasker on a task.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["customer", "tasker"]
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "proposedAmount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "taskId",
+        "authorUid",
+        "senderRole",
+        "senderName",
+        "text",
+        "proposedAmount",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/posterProfiles/{posterId}": {
+      "schema": { "$ref": "#/entities/PosterProfile" },
+      "description": "Role-specific profile documents for Task Me Posters, keyed by Firebase Auth UID."
+    },
+    "/taskerProfiles/{taskerId}": {
+      "schema": { "$ref": "#/entities/TaskerProfile" },
+      "description": "Publicly inspectable profile documents for Task Me Taskers, keyed by Firebase Auth UID."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Marketplace tasks with location coordinates and Escrow lifecycle status."
+    },
+    "/tasks/{taskId}/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/TaskOffer" },
+      "description": "Offers submitted by Taskers on a task."
+    },
+    "/tasks/{taskId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TaskMessage" },
+      "description": "Negotiation chat thread for a task."
+    }
+  }
+}

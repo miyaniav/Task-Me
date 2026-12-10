@@ -1,0 +1,322 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Global Hardened Primitives ─────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasPosterProfile() {
+      return exists(/databases/$(database)/documents/posterProfiles/$(request.auth.uid));
+    }
+
+    function hasTaskerProfile() {
+      return exists(/databases/$(database)/documents/taskerProfiles/$(request.auth.uid));
+    }
+
+    // ── Validation Blueprints (No existing() or diff() inside) ──────────────
+    function isValidPosterProfile(data, posterId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'neighborhood', 'bio', 'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'neighborhood', 'bio', 'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == posterId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 100
+        && data.bio is string && data.bio.size() <= 500
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaskerProfile(data, taskerId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'headline', 'neighborhood', 'bio', 'skills',
+          'hourlyRate', 'idVerified', 'insured', 'rating', 'completedTasks',
+          'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'headline', 'neighborhood', 'bio', 'skills',
+          'hourlyRate', 'idVerified', 'insured', 'rating', 'completedTasks',
+          'photoUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == taskerId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 120
+        && data.neighborhood is string && data.neighborhood.size() >= 1 && data.neighborhood.size() <= 100
+        && data.bio is string && data.bio.size() <= 600
+        && data.skills is list && data.skills.size() <= 10
+        && (data.skills.size() == 0 || (data.skills[0] is string && data.skills[0].size() <= 50))
+        && data.hourlyRate is number && data.hourlyRate >= 15 && data.hourlyRate <= 5000
+        && data.idVerified is bool
+        && data.insured is bool
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.completedTasks is number && data.completedTasks >= 0 && data.completedTasks <= 10000
+        && data.photoUrl is string && data.photoUrl.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data, taskId) {
+      return data.keys().hasAll([
+          'id', 'posterUid', 'posterName', 'title', 'category', 'location',
+          'desc', 'when', 'budget', 'lat', 'lng', 'offsetLat', 'offsetLng',
+          'escrowStatus', 'escrowAmount', 'assignedTaskerUid', 'assignedTaskerName',
+          'offersCount', 'messagesCount', 'completedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'posterUid', 'posterName', 'title', 'category', 'location',
+          'desc', 'when', 'budget', 'lat', 'lng', 'offsetLat', 'offsetLng',
+          'escrowStatus', 'escrowAmount', 'assignedTaskerUid', 'assignedTaskerName',
+          'offersCount', 'messagesCount', 'completedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && isValidId(data.id) && data.id == taskId
+        && data.posterUid is string && isValidId(data.posterUid)
+        && data.posterName is string && data.posterName.size() >= 1 && data.posterName.size() <= 80
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 120
+        && data.desc is string && data.desc.size() >= 5 && data.desc.size() <= 1200
+        && data.when is string && data.when.size() >= 1 && data.when.size() <= 80
+        && data.budget is number && data.budget >= 10 && data.budget <= 50000
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.offsetLat is number && data.offsetLat >= -5 && data.offsetLat <= 5
+        && data.offsetLng is number && data.offsetLng >= -5 && data.offsetLng <= 5
+        && data.escrowStatus in ['pending', 'held', 'released']
+        && data.escrowAmount is number && data.escrowAmount >= 10 && data.escrowAmount <= 50000
+        && data.assignedTaskerUid is string && data.assignedTaskerUid.size() <= 128
+        && data.assignedTaskerName is string && data.assignedTaskerName.size() <= 80
+        && data.offersCount is number && data.offersCount >= 0 && data.offersCount <= 500
+        && data.messagesCount is number && data.messagesCount >= 0 && data.messagesCount <= 2000
+        && data.completedAtLabel is string && data.completedAtLabel.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOffer(data, taskId, offerId) {
+      return data.keys().hasAll([
+          'id', 'taskId', 'taskerUid', 'taskerName', 'taskerRating',
+          'completedTasks', 'amount', 'message', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'taskId', 'taskerUid', 'taskerName', 'taskerRating',
+          'completedTasks', 'amount', 'message', 'createdAt'
+        ])
+        && data.id is string && isValidId(data.id) && data.id == offerId
+        && data.taskId is string && isValidId(data.taskId) && data.taskId == taskId
+        && data.taskerUid is string && isValidId(data.taskerUid) && data.taskerUid == request.auth.uid
+        && data.taskerName is string && data.taskerName.size() >= 1 && data.taskerName.size() <= 80
+        && data.taskerRating is number && data.taskerRating >= 0 && data.taskerRating <= 5
+        && data.completedTasks is number && data.completedTasks >= 0 && data.completedTasks <= 10000
+        && data.amount is number && data.amount >= 10 && data.amount <= 50000
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMessage(data, taskId, messageId) {
+      return data.keys().hasAll([
+          'id', 'taskId', 'authorUid', 'senderRole', 'senderName',
+          'text', 'proposedAmount', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'taskId', 'authorUid', 'senderRole', 'senderName',
+          'text', 'proposedAmount', 'createdAt'
+        ])
+        && data.id is string && isValidId(data.id) && data.id == messageId
+        && data.taskId is string && isValidId(data.taskId) && data.taskId == taskId
+        && data.authorUid is string && isValidId(data.authorUid) && data.authorUid == request.auth.uid
+        && data.senderRole in ['customer', 'tasker']
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 800
+        && data.proposedAmount is number && data.proposedAmount >= 0 && data.proposedAmount <= 50000
+        && data.createdAt is timestamp;
+    }
+
+    // ── Task Update Action Helpers ─────────────────────────────────────────
+    function isAcceptOfferAction() {
+      return existing().posterUid == request.auth.uid
+        && existing().escrowStatus == 'pending'
+        && incoming().escrowStatus == 'held'
+        && incoming().assignedTaskerUid.size() > 0
+        && incoming().assignedTaskerName.size() > 0
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'escrowStatus', 'escrowAmount', 'assignedTaskerUid', 'assignedTaskerName', 'updatedAt'
+        ]);
+    }
+
+    function isMarkCompleteAction() {
+      return existing().posterUid == request.auth.uid
+        && existing().escrowStatus == 'held'
+        && incoming().escrowStatus == 'released'
+        && incoming().completedAtLabel.size() > 0
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'escrowStatus', 'completedAtLabel', 'updatedAt'
+        ]);
+    }
+
+    function isBumpCounterAction() {
+      return (hasPosterProfile() || hasTaskerProfile())
+        && incoming().offersCount >= existing().offersCount
+        && incoming().messagesCount >= existing().messagesCount
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'offersCount', 'messagesCount', 'updatedAt'
+        ]);
+    }
+
+    // ── Collection Rules ───────────────────────────────────────────────────
+    match /posterProfiles/{posterId} {
+      allow get: if isSignedIn() && isValidId(posterId) && posterId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(posterId)
+        && isValidPosterProfile(incoming(), posterId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(posterId)
+        && posterId == request.auth.uid
+        && isValidPosterProfile(incoming(), posterId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'neighborhood', 'bio', 'photoUrl', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /taskerProfiles/{taskerId} {
+      // Zero PII stored; public Tasker profiles are inspectable from offers and cards
+      allow get: if isValidId(taskerId);
+      allow list: if resource.data.hourlyRate >= 15;
+
+      allow create: if isVerifiedUser()
+        && isValidId(taskerId)
+        && isValidTaskerProfile(incoming(), taskerId)
+        && incoming().rating == 5
+        && incoming().completedTasks == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(taskerId)
+        && taskerId == request.auth.uid
+        && isValidTaskerProfile(incoming(), taskerId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().rating == existing().rating
+        && incoming().completedTasks == existing().completedTasks
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'headline', 'neighborhood', 'bio', 'skills',
+          'hourlyRate', 'idVerified', 'insured', 'photoUrl', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId);
+      allow list: if resource.data.escrowStatus in ['pending', 'held', 'released'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(taskId)
+        && isValidTask(incoming(), taskId)
+        && incoming().posterUid == request.auth.uid
+        && incoming().escrowStatus == 'pending'
+        && incoming().assignedTaskerUid == ''
+        && incoming().assignedTaskerName == ''
+        && incoming().offersCount == 0
+        && incoming().messagesCount == 0
+        && incoming().completedAtLabel == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && hasPosterProfile();
+
+      allow update: if isVerifiedUser()
+        && isValidId(taskId)
+        && isValidTask(incoming(), taskId)
+        && existing().escrowStatus != 'released'
+        && incoming().id == existing().id
+        && incoming().posterUid == existing().posterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAcceptOfferAction() || isMarkCompleteAction() || isBumpCounterAction());
+
+      allow delete: if isVerifiedUser()
+        && isValidId(taskId)
+        && existing().posterUid == request.auth.uid
+        && existing().escrowStatus == 'pending';
+
+      match /offers/{offerId} {
+        allow get: if isValidId(taskId) && isValidId(offerId);
+        allow list: if resource.data.taskId == taskId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(taskId)
+          && isValidId(offerId)
+          && isValidOffer(incoming(), taskId, offerId)
+          && incoming().createdAt == request.time
+          && hasTaskerProfile()
+          && get(/databases/$(database)/documents/tasks/$(taskId)).data.escrowStatus == 'pending';
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(taskId)
+          && isValidId(offerId)
+          && existing().taskerUid == request.auth.uid
+          && get(/databases/$(database)/documents/tasks/$(taskId)).data.escrowStatus == 'pending';
+      }
+
+      match /messages/{messageId} {
+        allow get: if isValidId(taskId) && isValidId(messageId);
+        allow list: if resource.data.taskId == taskId;
+
+        allow create: if isVerifiedUser()
+          && isValidId(taskId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), taskId, messageId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/tasks/$(taskId))
+          && (hasPosterProfile() || hasTaskerProfile());
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

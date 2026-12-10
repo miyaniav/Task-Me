@@ -1,0 +1,6 @@
+{
+  "name": "Airtasker Local Services Marketplace",
+  "description": "Post tasks, browse nearby jobs on an interactive Leaflet map, negotiate offers in real-time chat, and track escrow payments.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
